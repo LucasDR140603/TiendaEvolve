@@ -3,3 +3,8 @@ fastapi
 uvicorn
 alembic
 dotenv
+psycopg[binary]
+pyjwt
+pyyaml
+pytest
+ipykernel
