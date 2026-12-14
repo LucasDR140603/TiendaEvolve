@@ -6,6 +6,10 @@ services:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    # depends_on:
+    #   elasticsearch:
+    #     condition: service_healthy
     ports:
       - "5433:5432"
     volumes:
@@ -26,5 +30,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  frontend:
+    build: ./frontend
+    container_name: tienda_frontend
+    ports: 
+      - "5174:5173"
+    
 volumes:
   pgdata:

@@ -8,3 +8,4 @@ pyjwt
 pyyaml
 pytest
 ipykernel
+elasticsearch>=9,<10

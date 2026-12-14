@@ -1,0 +1,46 @@
+filebeat.inputs:
+  - type: filestream
+    id: docker-container-logs
+    paths:
+      - /var/lib/docker/containers/*/*.log
+    parsers:
+      - container: ~
+    prospector.scanner.symlinks: true
+
+    processors:
+      - add_docker_metadata:
+          host: "unix:///var/run/docker.sock"
+      - drop_event:
+          when:
+            not:
+              equals:
+                container.labels.com_docker_compose_project: "tienda"
+      - add_fields:
+          when:
+            equals:
+              container.labels.com_docker_compose_service: "filebeat"
+          target: ""
+          fields:
+          shop.log_source: collector
+      - decode_json_fields:
+          fields: ["message"]
+          target: ""
+          overwrite_keys: true
+          add_error_key: true
+      - drop_fields:
+          fields: ["container.labels"]
+          ignore_missing: true
+processors:
+  - drop_fields:
+      fields: ["agent","ecs","input","host","log.offset","log.file"]
+      ignore_missing: true
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  api_key: ${ELASTIC_API_KEY}
+  index: "logs-shop-evolve"
+  indices:
+    - index: "logs-shop-filebeat"
+      when:
+        equals:
+          shop.log_source: "collector"

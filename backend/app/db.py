@@ -2,7 +2,7 @@ import os
 from typing import Annotated
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from models import Base
+from app.models import Base
 from fastapi import Depends
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session,sessionmaker
