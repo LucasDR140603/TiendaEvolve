@@ -25,11 +25,14 @@ services:
     container_name: tienda_backend
     environment:
       DATABASE_URL: postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
+      IMAGES_DIR: /app/images
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - ./data/images:/app/images:ro
   frontend:
     build: ./frontend
     container_name: tienda_frontend

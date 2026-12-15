@@ -1,7 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from app.observability import configure_logging,log,log_requests
 from app.routes import products
+from app.config import IMAGES_DIR
 configure_logging()
 app:FastAPI=FastAPI()
 app.add_middleware(
@@ -15,3 +17,5 @@ app.include_router(products.router)
 @app.get('/')
 async def get():
     return 'Backend running'
+
+app.mount("/images",StaticFiles(directory=IMAGES_DIR),name="images")
