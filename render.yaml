@@ -5,6 +5,7 @@ databases:
     postgresMajorVersion: "16"
 
 services:
+
   - name: tienda-api
     type: web
     runtime: docker
@@ -23,6 +24,7 @@ services:
         sync: false
       - key: ENVIRONMENT
         value: production
+
   - name: tienda-web
     type: web
     runtime: static
