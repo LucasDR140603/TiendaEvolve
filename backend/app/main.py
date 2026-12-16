@@ -3,12 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.observability import configure_logging,log,log_requests
 from app.routes import products,cart
-from app.config import IMAGES_DIR
+from app.config import CORS_ORIGIN, IMAGES_DIR
 configure_logging()
 app:FastAPI=FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173","http://localhost:5174"],
+    allow_origins=CORS_ORIGIN,
     allow_methods=["*"],
     allow_headers=["*"]
 )
