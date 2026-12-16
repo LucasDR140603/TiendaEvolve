@@ -12,7 +12,7 @@ services:
     plan: free
     region: oregon
     dockerfilePath: ./backend/Dockerfile
-    dockerContext: .
+    dockerContext: ./backend
     healthCheckPath: /health
     autoDeployTrigger: checksPass
     envVars:
