@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react"
-import {listProducts,type ApiError,type Product} from "../api"
+import {listProducts,reportProductView,type ApiError,type Product} from "../api"
 import ProductCard from "../components/ProductCard"
 const CATEGORIES=["laptops","monitors","peripherals","storage","networking"]
 export default function Catalog(){
@@ -10,7 +10,7 @@ export default function Catalog(){
     const [error,setError]=useState<string | null>(null)
     const sentinel=useRef<HTMLDivElement>(null)
     const generation=useRef(0)
-
+    const [selected,setSelected]=useState<Product | undefined>()
     function loadPage(cursor:number){
         const mine=generation.current
         setLoading(true)
@@ -38,6 +38,11 @@ export default function Catalog(){
         setLoading(false)
         setError(null)
     }
+    function openProduct(product:Product){
+        setSelected(product)
+        reportProductView(product.id)
+    }
+
     useEffect(()=>{
         const element=sentinel.current
         if (!element || nextCursor===null || loading || error) return
@@ -54,7 +59,7 @@ export default function Catalog(){
                     All
                 </button>
                 {CATEGORIES.map((c)=>(
-                    <button key={c} className='chip' aria-pressed={category===c} onClick={()=>{setCategory(c)}}>
+                    <button key={c} className='chip' aria-pressed={category===c} onClick={()=>{selectCategory(c)}}>
                         {c}
                     </button>
                 ))}

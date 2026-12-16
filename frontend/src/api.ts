@@ -36,3 +36,7 @@ export function listProducts({category,cursor}:{category?:string;cursor?:number}
 }
 
 export const getProduct=(id:number)=>request<Product>(`/products/${id}`)
+
+export function reportProductView(id:number){
+    fetch(`${BASE}/products/${id}/views`,{method:"POST"}).catch(()=>{})
+}

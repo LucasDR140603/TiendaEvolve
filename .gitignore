@@ -1,3 +1,8 @@
 .env
 CLAUDE.md
 .venv
+node_modules/
+dist/
+.vscode/
+.idea/
+.DS_STORE

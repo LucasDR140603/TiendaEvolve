@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import sys
@@ -53,6 +54,9 @@ def configure_logging()->None:
         logging.getLogger(name).propagate=True
 
 log=logging.getLogger("shop")
+
+def fingerprint(secret:str)->str:
+    return hashlib.sha256(secret.encode()).hexdigest()[:12]
 
 async def log_requests(request,call_next):
     request_id=request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
