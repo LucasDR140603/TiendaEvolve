@@ -1,7 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session,selectinload
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
 import secrets
-from app.models import Cart, CartItem, Category, Product
+from app.models import Cart, CartItem, Category, Product,Order
 class ProductoNoEncontrado(Exception):
     pass
 def get_product(db:Session,product_id:int)->Product:
@@ -31,3 +32,23 @@ def create_cart(db:Session)->Cart:
     db.add(cart)
     db.commit()
     return cart
+
+def set_cart_item(db:Session,cart:Cart,product_id:int,quantity:int=1)->Cart | None:
+    product=db.get(Product,product_id)
+    if product is None:
+        return None
+    if quantity>product.stock:
+        raise ValueError(
+            f"Insuficient stock for {product.name}: "
+            f"{product.stock} left, {quantity} requested"
+        )
+    db.execute(
+        postgres_insert(CartItem)
+        .values(cart_token=cart.token,product_id=product_id,quantity=quantity)
+        .on_conflict_do_update(
+            index_elements=[CartItem.cart_token,CartItem.product_id],
+            set_={"quantity":quantity}
+        )
+    )
+    db.commit()
+    return get_cart(db,cart.token)

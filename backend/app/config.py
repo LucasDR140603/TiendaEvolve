@@ -10,3 +10,5 @@ CORS_ORIGIN=[*[
     for origin in os.environ.get("CORS_ORIGIN","http://localhost:5173").split(",")
     if origin.strip()
 ],'http://localhost:5174']
+
+PLACEHOLDER_CUSTOMER_EMAIL="customer@evolve-shop.example"

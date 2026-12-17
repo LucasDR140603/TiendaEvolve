@@ -5,9 +5,10 @@ from app.db import get_db
 from app.models import Cart
 from app.observability import fingerprint
 from app.routes.shared import absolute_url
+from app.schemas import QuantityIn
 router=APIRouter(prefix="/cart",tags=["cart"])
 
-def current_tag(
+def current_cart(
     request:Request,
     x_cart_token:str=Header(),
     db:Session=Depends(get_db)
@@ -41,7 +42,22 @@ def cart_to_dict(cart:Cart,request:Request)->dict:
         ],
         "total_cents":services.cart_total_cents(cart)
     }
+    
+@router.get("")
+def get_cart(request:Request,cart:Cart=Depends(current_cart)):
+    return cart_to_dict(cart,request)
+
 @router.post("",status_code=201)
 def create_cart(request:Request,db:Session=Depends(get_db)):
     cart=services.create_cart(db)
     return cart_to_dict(cart,request)
+
+@router.put("/items/{product_id}")
+def set_cart_item(product_id:int,body:QuantityIn,request:Request,cart:Cart=Depends(current_cart),db:Session=Depends(get_db)):
+    try:
+        updated=services.set_cart_item(db,cart,product_id,body.quantity)
+    except ValueError as e:
+        raise HTTPException(409,str(e))
+    if updated is None:
+        raise HTTPException(404,f"Product {product_id} not found")
+    return cart_to_dict(updated,request)
