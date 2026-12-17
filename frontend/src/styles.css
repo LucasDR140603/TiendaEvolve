@@ -5,3 +5,17 @@
 .grid{
     display: grid;
 }
+.filters{
+    display: flex;
+    gap:1rem
+}
+.chip{
+    border-radius: 50px;
+    border: 1px solid azure;
+}
+button{
+    cursor: pointer;
+}
+.chip[aria-pressed="true"]{
+    color:red
+}

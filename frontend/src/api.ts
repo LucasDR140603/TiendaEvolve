@@ -32,7 +32,7 @@ export function listProducts({category,cursor}:{category?:string;cursor?:number}
     if (category) params.set("category",category)
     if (cursor!==undefined) params.set("cursor",String(cursor))
     const query=params.toString()
-    return request<ProductPage>(`/products${query?`?${query}`:""}`)
+    return request<ProductPage>(`/products/${query?`?${query}`:""}`)
 }
 
 export const getProduct=(id:number)=>request<Product>(`/products/${id}`)

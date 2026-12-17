@@ -55,7 +55,7 @@ export default function Catalog(){
     return (
         <>
             <div className="filters">
-                <button className="chip" aria-pressed={category===undefined}>
+                <button className="chip" aria-pressed={category===undefined} onClick={()=>{selectCategory(undefined)}}>
                     All
                 </button>
                 {CATEGORIES.map((c)=>(
