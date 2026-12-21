@@ -9,4 +9,4 @@ pyyaml
 pytest
 ipykernel
 elasticsearch>=9,<10
-pydantic
+pydantic[email]
