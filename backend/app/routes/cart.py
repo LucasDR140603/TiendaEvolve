@@ -44,11 +44,11 @@ def cart_to_dict(cart:Cart,request:Request)->dict:
     }
     
 @router.get("")
-def get_cart(request:Request,cart:Cart=Depends(current_cart)):
+async def get_cart(request:Request,cart:Cart=Depends(current_cart)):
     return cart_to_dict(cart,request)
 
 @router.post("",status_code=201)
-def create_cart(request:Request,db:Session=Depends(get_db)):
+async def create_cart(request:Request,db:Session=Depends(get_db)):
     cart=services.create_cart(db)
     return cart_to_dict(cart,request)
 
@@ -60,4 +60,13 @@ def set_cart_item(product_id:int,body:QuantityIn,request:Request,cart:Cart=Depen
         raise HTTPException(409,str(e))
     if updated is None:
         raise HTTPException(404,f"Product {product_id} not found")
+    return cart_to_dict(updated,request)
+
+@router.delete("/items/{product_id}")
+def remove_cart_item(product_id:int,request:Request,cart:Cart=Depends(current_cart),db:Session=Depends(get_db)):
+    if not services.remove_cart_item(db,cart,product_id):
+        raise HTTPException(404,F"Product {product_id} is not in the cart")
+    
+    updated=services.get_cart(db,cart.token)
+    assert updated
     return cart_to_dict(updated,request)

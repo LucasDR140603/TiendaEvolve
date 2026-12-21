@@ -64,6 +64,7 @@ export default function Catalog(){
                     </button>
                 ))}
             </div>
+            <br/>
             <div className="grid">
                 {items.map((product)=>(
                     <ProductCard key={product.id} product={product}/>

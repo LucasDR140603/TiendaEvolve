@@ -19,7 +19,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-  
+  # filebeat:
+  #   environment:
+  #     ELASTIC_HOST: ${ELASTIC_HOST}
+  #     ELASTIC_API_KEY: ${ELASTIC_API_KEY}
+  #   networks: [default, intergroup-network]
   backend:
     build:
       context: .
@@ -40,6 +44,14 @@ services:
     container_name: tienda_frontend
     ports: 
       - "5174:5173"
-    
+  # filebeat:
+  #   environment:
+  #     ELASTIC_HOST: ${ELASTIC_HOST}
+  #     ELASTIC_API_KEY: ${ELASTIC_API_KEY}
+  #   networks: [default, intergroup-network]
+networks:
+  elastic-real:
+    external: true
+    name: elastic-real_default
 volumes:
   pgdata:

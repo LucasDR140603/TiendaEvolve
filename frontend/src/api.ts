@@ -1,13 +1,24 @@
 const BASE=import.meta.env.VITE_API_URL??"http://localhost:8000"
 
 export type ApiError={status:number;detail:string};
+export const CART_TOKEN_KEY = "cart_token";
+export const AUTH_TOKEN_KEY = "auth_token";
 export async function request<T>(path:string,options?:RequestInit):Promise<T>{
+    const cartToken = localStorage.getItem(CART_TOKEN_KEY);
+    const authToken = localStorage.getItem(AUTH_TOKEN_KEY);
+    const headers: Record<string, string> = {
+        ...(options?.body ? { "Content-Type": "application/json" } : {}),
+        ...(cartToken ? { "X-Cart-Token": cartToken } : {}),
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    };
     let response:Response
     try{
-        response=await fetch(BASE+path,options)
+        response=await fetch(BASE+path,{...options,headers})
     }catch{
         throw {status:0,detail:"Could not reach the server"} satisfies ApiError
     }
+    if (response.status === 401 && authToken) localStorage.removeItem(AUTH_TOKEN_KEY);
+    if (response.status === 204) return undefined as T;
     if (!response.ok){
         const body=await response.json().catch(()=>null)
         const detail=typeof body?.detail==='string'?body.detail:response.statusText
@@ -26,7 +37,55 @@ export type Product={
     image_url:string
 }
 export type ProductPage={items:Product[];next_cursor:number | null}
+export type CartItem = {
+  product_id: number;
+  name: string;
+  image_url: string;
+  price_cents: number;
+  quantity: number;
+  subtotal_cents: number;
+};
 
+export type AddressKind = "shipping" | "billing";
+
+export type Address = {
+  id: number;
+  kind: AddressKind;
+  recipient_name: string;
+  street: string;
+  city: string;
+  postal_code: string;
+  country: string;
+};
+export type OrderItem = {
+  product_id: number;
+  name: string;
+  quantity: number;
+  price_cents: number;
+};
+export type Order = {
+  id: number;
+  customer_email: string;
+  status: string;
+  total_cents: number;
+  created_at: string;
+  // The address this order went to, as it was on the day. Null for an order placed
+  // without signing in.
+  shipping_address: Address | null;
+  items: OrderItem[];
+};
+export type PlacedOrder = Order & { checkout_url: string };
+export type Cart = { token: string; items: CartItem[]; total_cents: number };
+
+export const getCart=()=>request<Cart>("/cart")
+export const createCart=()=>request<Cart>("/cart",{method:"POST"})
+export const setCartItem=(productId:number,quantity:number)=>
+    request<Cart>(`/cart/items/${productId}`,{
+        method:"PUT",
+        body:JSON.stringify({quantity})
+    })
+export const removeCartItem=(productId:number)=>request<Cart>(`/cart/items/${productId}`,{method:"DELETE"})
+export const createOrder = () => request<PlacedOrder>("/orders", { method: "POST" });
 export function listProducts({category,cursor}:{category?:string;cursor?:number}={}):Promise<ProductPage>{
     const params=new URLSearchParams()
     if (category) params.set("category",category)

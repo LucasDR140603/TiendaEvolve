@@ -12,7 +12,7 @@ def product_to_dict(request:Request,p:Product)->dict:
         "id":p.id,
         "name":p.name,
         "description":p.description,
-        "category":p.category,
+        "category":p.category.name,
         "price_cents":p.price_cents,
         "stock":p.stock,
         "image_url":absolute_url(request,p.image_url)

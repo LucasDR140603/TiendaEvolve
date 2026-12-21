@@ -25,6 +25,7 @@ class Order(Base):
     status:Mapped[str]
     total_cents:Mapped[int]
     created_at:Mapped[datetime]=mapped_column(server_default=func.now())
+    items:Mapped[list["OrderItem"]]=relationship(back_populates="order")
 class OrderItem(Base):
     __tablename__="order_items"
     __table_args__=(CheckConstraint("quantity>0",name="ck_item_quantity_positive"),)
@@ -33,6 +34,7 @@ class OrderItem(Base):
     product_id:Mapped[int]=mapped_column(ForeignKey("products.id"))
     quantity:Mapped[int]
     price_cents:Mapped[int]
+    order:Mapped["Order"]=relationship(back_populates="items")
 class Category(Base):
     __tablename__='categories'
     id:Mapped[int]=mapped_column(Identity(),primary_key=True)
@@ -53,3 +55,15 @@ class Product(Base):
     image_url:Mapped[str]=mapped_column(Text)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
     category:Mapped["Category"]=relationship(back_populates='products')
+class User(Base):
+    __tablename__="users"
+    id:Mapped[int]=mapped_column(Identity(),primary_key=True)
+    email:Mapped[str]=mapped_column(unique=True)
+    password_hash:Mapped[str]=mapped_column(unique=True)
+    full_name:Mapped[str]
+    created_at:Mapped[datetime]=mapped_column(server_default=func.now())
+class UserSession(Base):
+    __tablename__="sessions"
+    token:Mapped[str]=mapped_column(primary_key=True)
+    user_id:Mapped[int]=mapped_column(ForeignKey("users.id",name="fk_sessions_user_id"),index=True)
+    expires_at:Mapped[datetime]

@@ -1,8 +1,15 @@
-from sqlalchemy import select
+from datetime import timedelta,datetime, timezone
+
+from sqlalchemy import select,delete,update
 from sqlalchemy.orm import Session,selectinload
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 import secrets
-from app.models import Cart, CartItem, Category, Product,Order
+from app.models import Cart, CartItem, Category, OrderItem, Product,Order, User, UserSession
+from app.config import PLACEHOLDER_CUSTOMER_EMAIL
+from app.security import DUMMY_HASH, hash_password,verify_password
+
+SESSION_LIFETIME=timedelta(hours=24)
 class ProductoNoEncontrado(Exception):
     pass
 def get_product(db:Session,product_id:int)->Product:
@@ -52,3 +59,98 @@ def set_cart_item(db:Session,cart:Cart,product_id:int,quantity:int=1)->Cart | No
     )
     db.commit()
     return get_cart(db,cart.token)
+
+def remove_cart_item(db:Session,cart:Cart,product_id:int)->bool:
+    result=db.execute(
+        delete(CartItem).where(
+            CartItem.cart_token==cart.token,CartItem.product_id==product_id
+        )
+    )
+    db.commit()
+    return result.rowcount > 0 #type:ignore
+
+def get_order(db:Session,order_id:int)->Order | None:
+    return db.get(Order,order_id)
+
+def create_order(db:Session,cart:Cart)->Order:
+    if not cart.items:
+        raise ValueError("The cart is empty")
+    products={
+        product.id:product
+        for product in db.scalars(
+            select(Product)
+            .where(Product.id.in_([item.product_id for item in cart.items]))
+            .order_by(Product.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    }
+    for item in cart.items:
+        product=products[item.product_id]
+        if item.quantity>product.stock:
+            raise ValueError(
+                f"Insufficient stock for {product.name}: "
+                f"{product.stock} left, {item.quantity} requested"
+            )
+    order=Order(
+        customer_email=PLACEHOLDER_CUSTOMER_EMAIL,
+        total_cents=sum(
+            products[item.product_id].price_cents*item.quantity for item in cart.items
+        ),
+        items=[
+            OrderItem(
+                product_id=item.product_id,
+                quantity=item.quantity,
+                price_cents=products[item.product_id].price_cents
+            )
+            for item in cart.items
+        ]
+    )
+    for item in cart.items:
+        products[item.product_id].stock-=item.quantity
+    db.add(order)
+    db.delete(cart)
+    db.commit()
+    return order
+
+def get_categories(db:Session)->list[Category]:
+    return list(db.scalars(select(Category)))
+
+def get_user_by_session(db:Session,token:str)->User | None:
+    sesion=db.get(UserSession,token)
+    if sesion is None:
+        return None
+    return db.get(User,sesion.user_id)
+
+def register(db:Session,email:str,password:str,fullname:str)->User | None:
+    user=User(
+        email=email,
+        password=hash_password(password),
+        fullname=fullname
+    )
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return None
+    db.refresh(user)
+    return user
+
+def login(db:Session,email:str,password:str)->UserSession | None:
+    user=db.scalars(select(User).where(User.email==email)).first()
+    password_matches=verify_password(password,user.password_hash if user else DUMMY_HASH)
+    if user is None or not password_matches:
+        return None
+    session = UserSession(
+        token=secrets.token_urlsafe(32),  # same idea as the cart token: long and random
+        user_id=user.id,
+        expires_at=datetime.now(timezone.utc) + SESSION_LIFETIME,
+    )
+    db.add(session)
+    db.commit()
+    return session
+
+def logout(db: Session, token: str) -> None:
+    db.execute(delete(UserSession).where(UserSession.token == token))
+    db.commit()
