@@ -14,3 +14,10 @@ class UserIn(BaseModel):
 class LoginIn(BaseModel):
     email: EmailStr
     password: str
+
+class AddressIn(BaseModel):
+    recipient_name: str = Field(min_length=1)
+    street: str = Field(min_length=1)
+    city: str = Field(min_length=1)
+    postal_code: str = Field(min_length=1)
+    country: str = Field(default="ES", min_length=2, max_length=2)

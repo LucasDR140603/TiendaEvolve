@@ -26,7 +26,12 @@ export async function request<T>(path:string,options?:RequestInit):Promise<T>{
     }
     return response.json() as Promise<T>
 }
+export type User = { id: number; email: string; full_name: string; created_at: string };
 
+export type Category={
+    id:number
+    name:string
+}
 export type Product={
     id:number
     name:string
@@ -57,6 +62,8 @@ export type Address = {
   postal_code: string;
   country: string;
 };
+export type AddressInput = Omit<Address, "id" | "kind">;
+
 export type OrderItem = {
   product_id: number;
   name: string;
@@ -74,6 +81,7 @@ export type Order = {
   shipping_address: Address | null;
   items: OrderItem[];
 };
+
 export type PlacedOrder = Order & { checkout_url: string };
 export type Cart = { token: string; items: CartItem[]; total_cents: number };
 
@@ -86,6 +94,7 @@ export const setCartItem=(productId:number,quantity:number)=>
     })
 export const removeCartItem=(productId:number)=>request<Cart>(`/cart/items/${productId}`,{method:"DELETE"})
 export const createOrder = () => request<PlacedOrder>("/orders", { method: "POST" });
+export const listOrders=()=>request<Order[]>('/orders')
 export function listProducts({category,cursor}:{category?:string;cursor?:number}={}):Promise<ProductPage>{
     const params=new URLSearchParams()
     if (category) params.set("category",category)
@@ -99,3 +108,24 @@ export const getProduct=(id:number)=>request<Product>(`/products/${id}`)
 export function reportProductView(id:number){
     fetch(`${BASE}/products/${id}/views`,{method:"POST"}).catch(()=>{})
 }
+
+export const getMe=()=>request<User>("/me")
+export const registerUser=(email:string,password:string,fullname:string)=>request<User>("/users",{
+    method:"POST",
+    body: JSON.stringify({email,password,full_name:fullname})
+})
+export const signOut = () => request<void>("/logout", { method: "POST" });
+export const signIn = (email: string, password: string) =>
+  request<{ token: string }>("/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+export const listAddresses = () => request<Address[]>("/me/addresses");
+export const saveAddress = (kind: AddressKind, address: AddressInput) =>
+  request<Address>(`/me/addresses/${kind}`, {
+    method: "PUT",
+    body: JSON.stringify(address),
+  });
+
+export const deleteAddress = (kind: AddressKind) =>
+  request<void>(`/me/addresses/${kind}`, { method: "DELETE" });

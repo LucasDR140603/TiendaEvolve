@@ -11,14 +11,11 @@ from collections.abc import Generator
 load_dotenv()
 
 engine=create_engine(
-    os.environ['DATABASE_URL'],
-    pool_pre_ping=True
+    os.environ['DATABASE_URL']
 )
 
-SessionLocal=sessionmaker(bind=engine,autoflush=False,expire_on_commit=False)
+SessionLocal=sessionmaker(bind=engine)
 
 def get_db()->Generator[Session,None,None]:
     with SessionLocal() as session:
         yield session
-
-SessionDep=Annotated[Session,Depends(get_db)]

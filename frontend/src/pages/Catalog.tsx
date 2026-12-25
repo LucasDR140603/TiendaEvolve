@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from "react"
-import {listProducts,reportProductView,type ApiError,type Product} from "../api"
+import {listProducts,reportProductView,request,type ApiError,type Category,type Product} from "../api"
 import ProductCard from "../components/ProductCard"
-const CATEGORIES=["laptops","monitors","peripherals","storage","networking"]
 export default function Catalog(){
+    const [categories,setCategories]=useState<Category[]>([])
     const [category,setCategory]=useState<string | undefined>()
     const [items,setItems]=useState<Product[]>([])
     const [nextCursor,setNextCursor]=useState<number | null>(0)
@@ -27,6 +27,11 @@ export default function Catalog(){
                 setLoading(false)
             }
         )
+        request("/categories").then(
+            (res)=>{
+                setCategories(res as Category[])
+            }
+        )
     }
     
     function selectCategory(next:string | undefined){
@@ -42,7 +47,10 @@ export default function Catalog(){
         setSelected(product)
         reportProductView(product.id)
     }
-
+    function capitalize(str:string) {
+        if (!str) return "";
+        return str.charAt(0).toUpperCase() + str.slice(1);
+    }
     useEffect(()=>{
         const element=sentinel.current
         if (!element || nextCursor===null || loading || error) return
@@ -58,16 +66,16 @@ export default function Catalog(){
                 <button className="chip" aria-pressed={category===undefined} onClick={()=>{selectCategory(undefined)}}>
                     All
                 </button>
-                {CATEGORIES.map((c)=>(
-                    <button key={c} className='chip' aria-pressed={category===c} onClick={()=>{selectCategory(c)}}>
-                        {c}
+                {categories.map((c)=>(
+                    <button key={c.id} className='chip' aria-pressed={category===c.name} onClick={()=>{selectCategory(c.name)}}>
+                        {capitalize(c.name)}
                     </button>
                 ))}
             </div>
             <br/>
             <div className="grid">
                 {items.map((product)=>(
-                    <ProductCard key={product.id} product={product}/>
+                    <ProductCard key={product.id} product={product} onOpen={()=>openProduct(product)}/>
                 ))}
             </div>
             <div ref={sentinel} className="sentinel"/>

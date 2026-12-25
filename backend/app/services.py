@@ -5,9 +5,10 @@ from sqlalchemy.orm import Session,selectinload
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 import secrets
-from app.models import Cart, CartItem, Category, OrderItem, Product,Order, User, UserSession
+from app.models import Address, Cart, CartItem, Category, OrderItem, Product,Order, User, UserSession
 from app.config import PLACEHOLDER_CUSTOMER_EMAIL
 from app.security import DUMMY_HASH, hash_password,verify_password
+from app.schemas import AddressIn
 
 SESSION_LIFETIME=timedelta(hours=24)
 class ProductoNoEncontrado(Exception):
@@ -29,7 +30,11 @@ def get_products(db:Session,category:str | None,cursor:int,limit:int)->tuple[lis
     return rows,None
 
 def get_cart(db:Session,token:str)->Cart | None:
-    return db.get(Cart,token,options=[selectinload(Cart.items).selectinload(CartItem.product)])
+    return db.scalars(
+        select(Cart)
+        .where(Cart.token == token)
+        .options(selectinload(Cart.items).joinedload(CartItem.product))
+    ).first()
 
 def cart_total_cents(cart:Cart)->int:
     return sum(item.quantity*item.product.price_cents for item in cart.items)
@@ -40,7 +45,7 @@ def create_cart(db:Session)->Cart:
     db.commit()
     return cart
 
-def set_cart_item(db:Session,cart:Cart,product_id:int,quantity:int=1)->Cart | None:
+def set_cart_item(db:Session,cart:Cart,product_id:int,quantity:int)->Cart | None:
     product=db.get(Product,product_id)
     if product is None:
         return None
@@ -125,8 +130,8 @@ def get_user_by_session(db:Session,token:str)->User | None:
 def register(db:Session,email:str,password:str,fullname:str)->User | None:
     user=User(
         email=email,
-        password=hash_password(password),
-        fullname=fullname
+        password_hash=hash_password(password),
+        full_name=fullname
     )
     db.add(user)
     try:
@@ -154,3 +159,58 @@ def login(db:Session,email:str,password:str)->UserSession | None:
 def logout(db: Session, token: str) -> None:
     db.execute(delete(UserSession).where(UserSession.token == token))
     db.commit()
+
+def get_active_address(db:Session,user:User,is_billing:bool)->Address | None:
+    return db.scalars(
+        select(Address).where(
+            Address.user_id==user.id,
+            Address.is_billing==is_billing,
+            Address.is_active.is_(True),
+        )
+    ).first()
+
+def list_addresses(db:Session, user:User)->list[Address]:
+    return list(
+        db.scalars(
+            select(Address)
+            .where(Address.user_id==user.id,Address.is_active.is_(True))
+            .order_by(Address.is_billing)
+        )
+    )
+
+def save_address(db:Session, user:User,is_billing:bool,data:AddressIn)->Address:
+    db.execute(
+        update(Address)
+        .where(
+            Address.user_id == user.id,
+            Address.is_billing == is_billing,
+            Address.is_active.is_(True),
+        )
+        .values(is_active=False)
+    )
+    address = Address(
+        user_id=user.id,
+        is_billing=is_billing,
+        is_active=True,
+        recipient_name=data.recipient_name,
+        street=data.street,
+        city=data.city,
+        postal_code=data.postal_code,
+        country=data.country.upper(),
+    )
+    db.add(address)
+    db.commit()
+    return address
+
+def deactivate_address(db:Session,user:User,is_billing:bool)->bool:
+    result = db.execute(
+        update(Address)
+        .where(
+            Address.user_id == user.id,
+            Address.is_billing == is_billing,
+            Address.is_active.is_(True),
+        )
+        .values(is_active=False)
+    )
+    db.commit()
+    return result.rowcount > 0 #type:ignore

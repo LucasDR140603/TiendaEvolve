@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy.orm import DeclarativeBase,Mapped,mapped_column,relationship
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Identity, String, Text, func, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Identity, Index, String, Text, func, text
 class Base(DeclarativeBase):
     pass
 class Cart(Base):
@@ -62,8 +62,35 @@ class User(Base):
     password_hash:Mapped[str]=mapped_column(unique=True)
     full_name:Mapped[str]
     created_at:Mapped[datetime]=mapped_column(server_default=func.now())
+    addresses: Mapped[list["Address"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 class UserSession(Base):
     __tablename__="sessions"
     token:Mapped[str]=mapped_column(primary_key=True)
     user_id:Mapped[int]=mapped_column(ForeignKey("users.id",name="fk_sessions_user_id"),index=True)
     expires_at:Mapped[datetime]
+
+class Address(Base):
+    __tablename__="addresses"
+    __table_args__=(
+        Index(
+            "uq_addresses_one_active",
+            "user_id",
+            "is_billing",
+            unique=True,
+            postgresql_where=text("is_active"),
+        ),
+    )
+    id:Mapped[int]=mapped_column(Identity(),primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE", name="fk_addresses_user_id"), index=True
+    )
+    is_billing: Mapped[bool] = mapped_column(server_default=text("false"))
+    is_active: Mapped[bool] = mapped_column(server_default=text("true"))
+    recipient_name: Mapped[str] = mapped_column(String(200))
+    street: Mapped[str] = mapped_column(String(200))
+    city: Mapped[str] = mapped_column(String(100))
+    postal_code: Mapped[str] = mapped_column(String(20))
+    country: Mapped[str] = mapped_column(String(2), server_default="ES")
+    user: Mapped["User"] = relationship(back_populates="addresses")

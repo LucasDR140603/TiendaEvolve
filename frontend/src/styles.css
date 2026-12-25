@@ -17,18 +17,21 @@ body{
     display: flex;
     gap:1rem
 }
-.chip{
+button{
+    border:1px solid azure;
+    cursor: pointer;
     border-radius: 50px;
-    border: none;
-    padding:0.5rem
+    padding:0.5rem;
+    background-color: black;
 }
-.chip,.product-card{
+button:active{
+    color:yellow
+}
+.chip,.product-card,.account-menu{
     background-color: #192027;
     border:1px solid #595f5f;
 }
-button{
-    cursor: pointer;
-}
+
 .chip[aria-pressed="true"]{
     color:gold
 }
@@ -43,6 +46,21 @@ header{
     justify-content: space-between;
     align-items: center;
 }
+header>div{
+    display: flex;
+    align-items: center;
+    gap:0.5rem;
+}
+.account{
+    position: relative;
+}
+.account-menu{
+    position: absolute;
+    right:0;
+    top:4rem;
+    padding:0.5rem;
+    border-radius: 10px;
+}
 main{
     padding:0.5rem
 }
@@ -56,7 +74,12 @@ h1{
     display: flex;
     flex-direction: column;
     transition: transform 0.05s ease-out;
-    
+    gap:1rem;
+    padding-bottom: 1rem;
+}
+:link{
+    text-decoration: none;
+    color:azure
 }
 .product-card h2{
     color:gold;
@@ -75,5 +98,10 @@ h1{
     overflow: hidden;
 }
 .product-card>div:not(:first-of-type){
-    padding: 1rem;
+    padding-inline: 1rem;
+}
+.product-card>div:last-of-type{
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
