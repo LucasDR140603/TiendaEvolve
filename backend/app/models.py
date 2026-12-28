@@ -94,3 +94,19 @@ class Address(Base):
     postal_code: Mapped[str] = mapped_column(String(20))
     country: Mapped[str] = mapped_column(String(2), server_default="ES")
     user: Mapped["User"] = relationship(back_populates="addresses")
+
+class ProductPriceHistory(Base):
+    __tablename__="product_price_history"
+    __table_args__=(
+        Index("ix_product_price_history_product","product_id","changed_at"),
+    )
+    id:Mapped[int]=mapped_column(Identity(),primary_key=True)
+    product_id:Mapped[int]=mapped_column(
+        ForeignKey(
+            "products.id",ondelete="CASCADE",name="fk_product_price_history_products_id"
+        )
+    )
+    previous_price_cents:Mapped[int]
+    price_cents:Mapped[int]
+    changed_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
+    product:Mapped["Product"]=relationship()

@@ -22,14 +22,14 @@ def order_to_dict(order:Order)->dict:
         ]
     }
 @router.get("/{order_id}")
-async def get_order(order_id:int,db:Session=Depends(get_db)):
+def get_order(order_id:int,db:Session=Depends(get_db)):
     order=services.get_order(db,order_id)
     if order is None:
         raise HTTPException(404,f"Order {order_id} not found")
     return order_to_dict(order)
 
 @router.post("",status_code=201)
-async def create_order(response:Response,cart:Cart=Depends(current_cart),db:Session=Depends(get_db)):
+def create_order(response:Response,cart:Cart=Depends(current_cart),db:Session=Depends(get_db)):
     cart_ref=fingerprint(cart.token)
     try:
         order=services.create_order(db,cart)

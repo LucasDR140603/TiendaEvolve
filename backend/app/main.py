@@ -22,7 +22,7 @@ app.include_router(users.router)
 def health():
     return {"status": "ok"}
 @app.get('/')
-async def get():
+def get():
     log.info("backend running")
     return 'Backend running'
 app.mount("/images",StaticFiles(directory=IMAGES_DIR),name="images")

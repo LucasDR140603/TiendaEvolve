@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session,selectinload
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 import secrets
-from app.models import Address, Cart, CartItem, Category, OrderItem, Product,Order, User, UserSession
+from app.models import Address, Cart, CartItem, Category, OrderItem, Product,Order, ProductPriceHistory, User, UserSession
 from app.config import PLACEHOLDER_CUSTOMER_EMAIL
 from app.security import DUMMY_HASH, hash_password,verify_password
 from app.schemas import AddressIn
@@ -214,3 +214,12 @@ def deactivate_address(db:Session,user:User,is_billing:bool)->bool:
     )
     db.commit()
     return result.rowcount > 0 #type:ignore
+
+def list_price_history(db:Session,product_id:int)->list[ProductPriceHistory] | None:
+    if db.get(Product,product_id) is None:
+        return None
+    return list(db.scalars(
+        select(ProductPriceHistory)
+        .where(ProductPriceHistory.product_id==product_id)
+        .order_by(ProductPriceHistory.changed_at, ProductPriceHistory.id)
+    ))

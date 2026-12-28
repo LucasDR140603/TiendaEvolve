@@ -44,11 +44,11 @@ def cart_to_dict(cart:Cart,request:Request)->dict:
     }
     
 @router.get("")
-async def get_cart(request:Request,cart:Cart=Depends(current_cart)):
+def get_cart(request:Request,cart:Cart=Depends(current_cart)):
     return cart_to_dict(cart,request)
 
 @router.post("",status_code=201)
-async def create_cart(request:Request,db:Session=Depends(get_db)):
+def create_cart(request:Request,db:Session=Depends(get_db)):
     cart=services.create_cart(db)
     return cart_to_dict(cart,request)
 

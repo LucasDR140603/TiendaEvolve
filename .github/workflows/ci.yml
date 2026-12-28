@@ -1,0 +1,73 @@
+name: CI
+on:
+  push:
+    branches: [master]
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  house-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: No classes in the frontend
+        run: |
+          if grep -rnE "^[[:space:]]*(export[[:space:]]+)?(default[[:space:]]+)?(abstract[[:space:]]+)?class[[:space:]]" \
+              --include="*.ts" --include="*.tsx" frontend/src; then
+            echo "::error::frontend/src is written with functions and hooks, not classes."
+            exit 1
+          fi
+
+  frontend:
+    needs: house-rules
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: 
+            node-version: 22
+            cache: npm
+            cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+    #   - run: npm test
+      - name: Type-check and build
+        run: npm run build
+
+
+  backend:
+    needs: house-rules
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: shop
+          POSTGRES_DB: shop
+        ports:
+            - 5432:5432
+        options: >-
+            --health-cmd "pg_isready -U shop"
+            --health-interval 5s
+            --health-timeout 5s
+            --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://shop:shop@localhost:5432/shop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: 
+            python-version: "3.13"
+            cache: pip
+            cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Apply migrations
+        run: python -m alembic upgrade head
+      - run: python -m pytest

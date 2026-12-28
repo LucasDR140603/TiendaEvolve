@@ -105,3 +105,39 @@ h1{
     justify-content: center;
     align-items: center;
 }
+.price-chart{
+    width: 100%;
+    height: auto;
+}
+.price-chart-line{
+    fill: none;
+    stroke: azure;
+    stroke-width: 2;
+}
+.price-chart-dot,.price-chart-mark{
+    fill: azure;
+}
+.price-chart-fade-top{
+    stop-color: azure;
+    stop-opacity: 0.35;
+}
+.price-chart-fade-bottom{
+    stop-color: azure;
+    stop-opacity: 0;
+}
+.price-chart-grid{
+    stroke: #595f5f;
+    stroke-dasharray: 4 4;
+}
+.price-chart-tick{
+    fill: azure;
+    font-size: 12px;
+}
+.visually-hidden{
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

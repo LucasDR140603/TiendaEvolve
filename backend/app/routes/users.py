@@ -32,14 +32,14 @@ def user_to_dict(user:User)->dict:
     }
 
 @router.post("/users",status_code=201,responses={409: error("That email is already registered")})
-async def register(body:UserIn,db: Session=Depends(get_db)):
+def register(body:UserIn,db: Session=Depends(get_db)):
     user=services.register(db,body.email,body.password,body.full_name)
     if user is None:
         raise HTTPException(409,f"Email {body.email} is already registered")
     return user_to_dict(user)
 
 @router.post("/login",responses={401: error("Wrong password, or no account with that email - one answer to both")})
-async def login(body: LoginIn, db: Session = Depends(get_db)):
+def login(body: LoginIn, db: Session = Depends(get_db)):
     session = services.login(db, body.email, body.password)
     if session is None:
         raise HTTPException(401, "Invalid email or password")

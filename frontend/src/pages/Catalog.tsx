@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from "react"
 import {listProducts,reportProductView,request,type ApiError,type Category,type Product} from "../api"
 import ProductCard from "../components/ProductCard"
+import ProductModal from "../components/ProductModal"
 export default function Catalog(){
     const [categories,setCategories]=useState<Category[]>([])
     const [category,setCategory]=useState<string | undefined>()
@@ -10,7 +11,7 @@ export default function Catalog(){
     const [error,setError]=useState<string | null>(null)
     const sentinel=useRef<HTMLDivElement>(null)
     const generation=useRef(0)
-    const [selected,setSelected]=useState<Product | undefined>()
+    const [selected,setSelected]=useState<Product | null>()
     function loadPage(cursor:number){
         const mine=generation.current
         setLoading(true)
@@ -78,8 +79,8 @@ export default function Catalog(){
                     <ProductCard key={product.id} product={product} onOpen={()=>openProduct(product)}/>
                 ))}
             </div>
+            {selected && <ProductModal product={selected} onClose={() => setSelected(null)} />}
             <div ref={sentinel} className="sentinel"/>
-
             {loading && <p className='status'>Loading...</p>}
             {error && (
                 <p className='status error'>

@@ -1,5 +1,6 @@
 import type { Product } from "../api";
 import { useRef,useEffect } from "react";
+import PriceHistory from "./PriceHistory";
 export default function ProductModal({product,onClose}:{product:Product,onClose:()=>void}){
     const dialog=useRef<HTMLDialogElement>(null)
     useEffect(()=>{
@@ -34,6 +35,7 @@ export default function ProductModal({product,onClose}:{product:Product,onClose:
                     <p className="modal-description">{product.description}</p>
                 </div>
             </div>
+            <PriceHistory productId={product.id} />
             <button
                 type="button"
                 className="modal-close"

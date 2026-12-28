@@ -11,5 +11,5 @@ def category_to_dict(category:Category)->dict:
         "name":category.name
     }
 @router.get("")
-async def get_categories(db:Session=Depends(get_db)):
+def get_categories(db:Session=Depends(get_db)):
     return [category_to_dict(c) for c in services.get_categories(db)]

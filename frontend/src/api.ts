@@ -84,6 +84,11 @@ export type Order = {
 
 export type PlacedOrder = Order & { checkout_url: string };
 export type Cart = { token: string; items: CartItem[]; total_cents: number };
+export type PriceChange = {
+  changed_at: string;
+  previous_price_cents: number;
+  price_cents: number;
+};
 
 export const getCart=()=>request<Cart>("/cart")
 export const createCart=()=>request<Cart>("/cart",{method:"POST"})
@@ -129,3 +134,6 @@ export const saveAddress = (kind: AddressKind, address: AddressInput) =>
 
 export const deleteAddress = (kind: AddressKind) =>
   request<void>(`/me/addresses/${kind}`, { method: "DELETE" });
+
+export const getPriceHistory = (id: number) =>
+  request<PriceChange[]>(`/products/${id}/price-history`);
