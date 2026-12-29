@@ -10,3 +10,4 @@ pytest
 ipykernel
 elasticsearch>=9,<10
 pydantic[email]
+stripe

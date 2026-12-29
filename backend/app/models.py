@@ -8,7 +8,7 @@ class Cart(Base):
     __tablename__="carts"
     token:Mapped[str]=mapped_column(primary_key=True)
     created_at:Mapped[datetime]=mapped_column(server_default=func.now())
-    items:Mapped[list["CartItem"]]=relationship(back_populates="cart")
+    items:Mapped[list["CartItem"]]=relationship(back_populates="cart", cascade="all, delete-orphan")
 class CartItem(Base):
     __tablename__="cart_items"
     __table_args__=(CheckConstraint("quantity>0",name="ck_cart_items_quantity"),)
@@ -22,7 +22,8 @@ class Order(Base):
     __table_args__=(CheckConstraint("total_cents>0",name="ck_order_total_positive"),)
     id:Mapped[int]=mapped_column(primary_key=True)
     customer_email:Mapped[str]
-    status:Mapped[str]
+    status:Mapped[str]=mapped_column(String(20), server_default="pending_payment")
+    payment_intent_id: Mapped[str | None] = mapped_column(String(100))
     total_cents:Mapped[int]
     created_at:Mapped[datetime]=mapped_column(server_default=func.now())
     items:Mapped[list["OrderItem"]]=relationship(back_populates="order")

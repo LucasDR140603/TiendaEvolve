@@ -76,6 +76,7 @@ export type Order = {
   status: string;
   total_cents: number;
   created_at: string;
+  payment_intent_id:string | null;
   // The address this order went to, as it was on the day. Null for an order placed
   // without signing in.
   shipping_address: Address | null;
